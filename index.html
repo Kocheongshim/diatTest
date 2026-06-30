@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 모바일 기기 화면에 맞추기 위한 뷰포트 설정 -->
+    <meta name="viewport" content="width=device-width, initial-scale=initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>하루 식단 관리 매니저</title>
+    <!-- 구글 Noto Sans KR 폰트 적용 (가독성 향상) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS 변수 선언: 신뢰감 있는 블루와 화이트 계열 테마 정의 */
+        :root {
+            --primary-color: #2563eb;       /* 메인 블루 */
+            --primary-dark: #1e40af;        /* 어두운 블루 */
+            --primary-light: #eff6ff;       /* 아주 밝은 파란 배경색 */
+            --accent-color: #0ea5e9;        /* 포인트 하늘색 */
+            --background-color: #f8fafc;    /* 부드러운 쿨 그레이 배경 */
+            --card-color: #ffffff;          /* 카드 및 요소의 화이트 배경 */
+            --text-main: #1e293b;           /* 주 텍스트 (짙은 색상으로 가독성 확보) */
+            --text-muted: #64748b;          /* 설명용 흐린 텍스트 */
+            --border-color: #e2e8f0;        /* 구분선 및 테두리 색상 */
+            --success-color: #10b981;       /* 성공/안정 녹색 */
+            --warning-color: #f59e0b;       /* 주의 황색 */
+            --danger-color: #ef4444;        /* 초과/위험 적색 */
+        }
+
+        /* 여백 초기화 및 기본 폰트 적용 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* 모바일 터치 피드백 잔상 제거 */
+        }
+
+        body {
+            background-color: #e2e8f0; /* 전체 페이지 배경색 (모바일 컨테이너가 돋보이도록 어두운 톤) */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        /* 모바일 최적화를 위한 중앙 컨테이너 (최대 너비 480px) */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--background-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* 좌우 음영으로 모바일 폰 느낌 연출 */
+            position: relative;
+        }
+
+        /* 상단 헤더 영역 */
+        header {
+            background-color: var(--card-color);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-date {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* 메인 콘텐츠 스크롤 영역 */
+        main {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 카드 공통 스타일 */
+        .card {
+            background-color: var(--card-color);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 1. 목표 대시보드 영역 */
+        .dashboard {
+            background: linear-gradient(135deg, var(--card-color) 0%, var(--primary-light) 100%);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* 목표 칼로리 변경용 설정 버튼 */
+        .btn-edit-target {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 0.825rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-edit-target:hover {
+            background-color: rgba(37, 99, 235, 0.1);
+        }
+
+        /* 칼로리 섭취량 숫자 강조 */
+        .calories-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .cal-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cal-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .cal-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .cal-value.consumed {
+            color: var(--primary-color);
+        }
+
+        .cal-value.remaining {
+            color: var(--text-main);
+        }
+
+        /* 게이지 가로 바 (Progress Bar) */
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background-color: var(--border-color);
+            border-radius: 99px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%; /* JS로 동적 조절 */
+            background-color: var(--primary-color);
+            border-radius: 99px;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s;
+        }
+
+        /* 대시보드 상태 메시지 */
+        .status-message {
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-align: right;
+            color: var(--text-muted);
+        }
+
+        /* 2. 식단 입력 기록 폼 영역 */
+        .form-section-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 끼니 선택 (아침, 점심, 저녁, 간식) 세그먼트 버튼 */
+        .meal-type-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .meal-type-btn {
+            background-color: var(--background-color);
+            border: 1px solid var(--border-color);
+            padding: 10px 0;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* 선택된 끼니 스타일 */
+        .meal-type-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        /* 입력 필드 레이블 및 디자인 */
+        .form-group {
+            margin-bottom: 16px;
+            position: relative; /* 자동완성 팝업 배치를 위함 */
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background-color: var(--background-color);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            color: var(--text-main);
+        }
+
+        .input-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            background-color: white;
+        }
+
+        /* 검색어 입력 시 하단에 뜨는 추천 검색어 팝업 */
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+            z-index: 10;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .autocomplete-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .autocomplete-item:hover {
+            background-color: var(--primary-light);
+        }
+
+        .autocomplete-item .item-cal {
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        /* 사진 선택 및 업로드 관련 스타일 */
+        .photo-upload-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .photo-btn {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 80px;
+            height: 80px;
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            background-color: var(--background-color);
+        }
+
+        .photo-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background-color: var(--primary-light);
+        }
+
+        .photo-btn svg {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 4px;
+        }
+
+        .photo-btn span {
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        /* 사진 숨김 파일 인풋 */
+        #food-photo {
+            display: none;
+        }
+
+        /* 사진 업로드 완료 시 미리보기 컨테이너 */
+        .preview-wrapper {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none; /* 파일이 로드되면 block 처리 */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 사진 제거용 둥근 엑스 버튼 */
+        .btn-remove-preview {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.65rem;
+            font-weight: bold;
+        }
+
+        /* 제출 버튼 */
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-dark);
+            box-shadow: 0 6px 12px -1px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-submit:active {
+            transform: scale(0.98);
+        }
+
+        /* 3. 오늘의 식단 리스트 영역 */
+        .timeline-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .timeline-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .btn-reset {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+
+        /* 등록된 기록이 없을 때의 화면 */
+        .empty-timeline {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            background-color: var(--card-color);
+            border-radius: 16px;
+            border: 1px dashed var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .empty-timeline svg {
+            width: 48px;
+            height: 48px;
+            color: var(--border-color);
+        }
+
+        /* 식단 카드 스타일 */
+        .meal-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--card-color);
+            border-radius: 16px;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s, opacity 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 식단 카드 세부 레이아웃 */
+        .meal-card-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0; /* 텍스트 생략 처리를 위함 */
+        }
+
+        /* 카드 이미지 썸네일 */
+        .meal-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: cover;
+            background-color: var(--primary-light);
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        /* 카드 텍스트 정보 */
+        .meal-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .meal-tag-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 식사 종류 태그 (아침/점심/저녁/간식 각각 컬러 다르게 설정) */
+        .meal-tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .meal-tag.breakfast { background-color: #f59e0b; } /* 아침: 주황 */
+        .meal-tag.lunch { background-color: #3b82f6; }     /* 점심: 파랑 */
+        .meal-tag.dinner { background-color: #8b5cf6; }    /* 저녁: 보라 */
+        .meal-tag.snack { background-color: #10b981; }     /* 간식: 초록 */
+
+        .meal-time {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .meal-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis; /* 긴 텍스트 잘림 처리 */
+        }
+
+        .meal-card-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: 10px;
+        }
+
+        .meal-calories {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .meal-calories span {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+
+        /* 삭제 버튼 */
+        .btn-delete-card {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .btn-delete-card:hover {
+            color: var(--danger-color);
+            background-color: rgba(239, 68, 68, 0.08);
+        }
+
+        /* 4. 목표 칼로리 변경 모달 팝업 */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px); /* 흐림 효과 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background-color: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 340px;
+            padding: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+            transform: scale(0.9);
+            transition: transform 0.25s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+
+        .modal-desc {
+            font-size: 0.825rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background-color: var(--background-color);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background-color: #e2e8f0;
+        }
+
+        .btn-confirm {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            transition: background-color 0.2s;
+        }
+
+        .btn-confirm:hover {
+            background-color: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 모바일 환경 최적화 기기 컨테이너 -->
+    <div class="app-container">
+        
+        <!-- 헤더 영역 -->
+        <header>
+            <h1>
+                <!-- 로고 아이콘 (블루 색상 SVG) -->
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-color);">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                식단 매니저
+            </h1>
+            <span class="header-date" id="current-date">2026. 06. 24 (수)</span>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main>
+            
+            <!-- 3. 목표 대시보드 컴포넌트 -->
+            <section class="card dashboard">
+                <div class="dashboard-header">
+                    <span class="dashboard-title">오늘의 칼로리 상태</span>
+                    <!-- 목표 칼로리 수정 트리거 버튼 -->
+                    <button class="btn-edit-target" id="btn-open-target-modal">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"/>
+                        </svg>
+                        목표 수정
+                    </button>
+                </div>
+                
+                <div class="calories-summary">
+                    <!-- 섭취 칼로리 -->
+                    <div class="cal-box">
+                        <span class="cal-label">오늘 섭취</span>
+                        <span class="cal-value consumed"><span id="consumed-calories">0</span> <span style="font-size: 0.9rem; font-weight: 500; color: var(--text-muted)">kcal</span></span>
+                    </div>
+                    <!-- 남은 권장 칼로리 -->
+                    <div class="cal-box">
+                        <span class="cal-label">남은 권장</span>
+                        <span class="cal-value remaining"><span id="remaining-calories">2,000</span> <span style="font-size: 0.9rem; font-weight: 500; color: var(--text-muted)">kcal</span></span>
+                    </div>
+                </div>
+
+                <!-- 시각화 가로 Bar 게이지 -->
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar-gauge"></div>
+                </div>
+                <div class="status-message" id="progress-percentage-label">목표의 0% 완료</div>
+            </section>
+
+            <!-- 1. 식단 기록 입력 폼 영역 -->
+            <section class="card">
+                <h3 class="form-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-color);">
+                        <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                    </svg>
+                    오늘의 식단 기록
+                </h3>
+                
+                <!-- 끼니 세그먼트 버튼 -->
+                <div class="meal-type-selector">
+                    <div class="meal-type-btn active" data-type="breakfast">아침</div>
+                    <div class="meal-type-btn" data-type="lunch">점심</div>
+                    <div class="meal-type-btn" data-type="dinner">저녁</div>
+                    <div class="meal-type-btn" data-type="snack">간식</div>
+                </div>
+
+                <!-- 음식 검색 및 입력 폼 -->
+                <form id="meal-form" onsubmit="event.preventDefault();">
+                    <div class="form-group">
+                        <label class="form-label" for="food-name">음식 이름</label>
+                        <input type="text" id="food-name" class="input-control" placeholder="예: 닭가슴살 샐러드" autocomplete="off" required>
+                        
+                        <!-- 음식 검색 자동완성 팝업 창 -->
+                        <div class="autocomplete-list" id="autocomplete-popup"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="food-calories">칼로리 (kcal)</label>
+                        <input type="number" id="food-calories" class="input-control" placeholder="예: 350" min="0" required>
+                    </div>
+
+                    <!-- 사진(또는 텍스트) 입력을 위한 사진 파일 업로드 폼 -->
+                    <div class="form-group">
+                        <label class="form-label">식사 사진 등록 (선택)</label>
+                        <div class="photo-upload-container">
+                            <label for="food-photo" class="photo-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                <span>사진 추가</span>
+                            </label>
+                            <input type="file" id="food-photo" accept="image/*">
+                            
+                            <!-- 업로드된 사진 미리보기 영역 -->
+                            <div class="preview-wrapper" id="preview-wrapper">
+                                <img src="" alt="식사 미리보기" class="preview-image" id="img-preview">
+                                <button type="button" class="btn-remove-preview" id="btn-remove-photo" title="사진 제거">✕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="btn-add-meal">식단 추가하기</button>
+                </form>
+            </section>
+
+            <!-- 2. 기록된 오늘의 식단 리스트 영역 -->
+            <section class="timeline-section">
+                <div class="timeline-header">
+                    <span class="timeline-title">기록된 오늘의 식단</span>
+                    <button class="btn-reset" id="btn-clear-all">전체 삭제</button>
+                </div>
+                
+                <!-- 식단 카드가 들어갈 컨테이너 -->
+                <div id="meal-list-container">
+                    <!-- 자바스크립트로 식단 카드 리스트 동적 추가 -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 4. 목표 칼로리 변경을 위한 모달 창 -->
+        <div class="modal-overlay" id="target-modal-overlay">
+            <div class="modal-card">
+                <h3 class="modal-title">하루 목표 칼로리 설정</h3>
+                <p class="modal-desc">체중 관리 목적에 맞추어 하루 동안 섭취할 건강한 목표 칼로리를 입력해 주세요.</p>
+                <div class="form-group">
+                    <label class="form-label" for="input-target-calories">목표 칼로리 (kcal)</label>
+                    <input type="number" id="input-target-calories" class="input-control" placeholder="예: 2000" min="500" max="10000">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" id="btn-close-modal">취소</button>
+                    <button class="btn-confirm" id="btn-save-target">저장하기</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 비즈니스 로직 처리 및 DB 연동을 위한 자바스크립트 -->
+    <script>
+        // ==========================================
+        // 1. 초기 상수 및 음식 데이터베이스 (DB) 정의
+        // ==========================================
+        
+        // 검색 자동완성에 사용할 자주 먹는 한국 음식 칼로리 사전 데이터
+        const FOOD_DATABASE = [
+            // 밥 및 면류
+            { name: "쌀밥", calories: 300 },
+            { name: "현미밥", calories: 290 },
+            { name: "잡곡밥", calories: 300 },
+            { name: "김밥", calories: 485 },
+            { name: "비빔밥", calories: 560 },
+            { name: "볶음밥", calories: 600 },
+            { name: "라면", calories: 500 },
+            { name: "짜장면", calories: 785 },
+            { name: "칼국수", calories: 420 },
+            { name: "냉면", calories: 540 },
+            { name: "떡볶이", calories: 350 },
+            
+            // 국 및 찌개류
+            { name: "김치찌개", calories: 120 },
+            { name: "된장찌개", calories: 124 },
+            { name: "미역국", calories: 40 },
+            { name: "육개장", calories: 340 },
+            { name: "부대찌개", calories: 340 },
+            
+            // 반찬 및 고기류
+            { name: "제육볶음", calories: 350 },
+            { name: "닭가슴살", calories: 120 },
+            { name: "달걀프라이", calories: 80 },
+            { name: "삶은 달걀", calories: 75 },
+            { name: "배추김치", calories: 15 },
+            { name: "삼겹살 (1인분, 200g)", calories: 650 },
+            { name: "소고기 구이 (150g)", calories: 300 },
+            { name: "돈가스", calories: 600 },
+            { name: "치킨 (1조각)", calories: 250 },
+            { name: "피자 (1조각)", calories: 320 },
+            
+            // 샐러드 및 건강식
+            { name: "닭가슴살 샐러드", calories: 220 },
+            { name: "리코타치즈 샐러드", calories: 280 },
+            { name: "고구마 (중, 1개)", calories: 130 },
+            { name: "두부 조림", calories: 120 },
+            
+            // 간식 및 음료류
+            { name: "아메리카노", calories: 10 },
+            { name: "카페라떼", calories: 110 },
+            { name: "우유 (200ml)", calories: 120 },
+            { name: "사과 (중, 1개)", calories: 100 },
+            { name: "바나나 (1개)", calories: 90 },
+            { name: "방울토마토 (10개)", calories: 30 },
+            { name: "요거트", calories: 85 }
+        ];
+
+        // 끼니 코드에 매핑될 한글 명칭 정의
+        const MEAL_NAMES = {
+            breakfast: '아침',
+            lunch: '점심',
+            dinner: '저녁',
+            snack: '간식'
+        };
+
+        // ==========================================
+        // 2. 앱 전역 상태(State) 선언 및 로컬 스토리지 연동
+        // ==========================================
+        
+        // 오늘 날짜를 YYYY-MM-DD 형식으로 가져오는 함수
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 로컬스토리지 키 정의
+        const STORAGE_MEALS_KEY = 'diet_manager_meals';
+        const STORAGE_TARGET_KEY = 'diet_manager_target_calories';
+
+        // 1단계: 로컬 스토리지에서 기존 식단 불러오기
+        let savedMeals = JSON.parse(localStorage.getItem(STORAGE_MEALS_KEY)) || [];
+        
+        // 2단계: 로컬 스토리지에서 목표 칼로리 불러오기 (기본값: 2000 kcal)
+        let targetCalories = parseInt(localStorage.getItem(STORAGE_TARGET_KEY)) || 2000;
+
+        // 임시로 보관할 업로드 사진의 base64 문자열
+        let currentPhotoBase64 = "";
+
+        // ==========================================
+        // 3. DOM 요소 탐색 (요소 캐싱)
+        // ==========================================
+        const currentDateEl = document.getElementById('current-date');
+        const consumedCaloriesEl = document.getElementById('consumed-calories');
+        const remainingCaloriesEl = document.getElementById('remaining-calories');
+        const progressBarGauge = document.getElementById('progress-bar-gauge');
+        const progressPercentageLabel = document.getElementById('progress-percentage-label');
+        
+        const foodNameInput = document.getElementById('food-name');
+        const foodCaloriesInput = document.getElementById('food-calories');
+        const autocompletePopup = document.getElementById('autocomplete-popup');
+        
+        const foodPhotoInput = document.getElementById('food-photo');
+        const previewWrapper = document.getElementById('preview-wrapper');
+        const imgPreview = document.getElementById('img-preview');
+        const btnRemovePhoto = document.getElementById('btn-remove-photo');
+        
+        const mealForm = document.getElementById('meal-form');
+        const btnAddMeal = document.getElementById('btn-add-meal');
+        const mealListContainer = document.getElementById('meal-list-container');
+        const btnClearAll = document.getElementById('btn-clear-all');
+
+        // 모달 관련 요소들
+        const targetModalOverlay = document.getElementById('target-modal-overlay');
+        const btnOpenTargetModal = document.getElementById('btn-open-target-modal');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnSaveTarget = document.getElementById('btn-save-target');
+        const inputTargetCalories = document.getElementById('input-target-calories');
+
+        // ==========================================
+        // 4. 날짜 및 시간 렌더링 함수
+        // ==========================================
+        function renderDate() {
+            const daysOfWeek = ['일', '월', '화', '수', '목', '금', '토'];
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const date = String(now.getDate()).padStart(2, '0');
+            const dayName = daysOfWeek[now.getDay()];
+            
+            currentDateEl.textContent = `${year}. ${month}. ${date} (${dayName})`;
+        }
+
+        // ==========================================
+        // 5. 비즈니스 렌더링 기능 (대시보드 & 리스트 갱신)
+        // ==========================================
+        
+        // 섭취/남은 칼로리 계산 및 가로 바 차트 갱신 함수
+        function updateDashboard() {
+            // 오늘 등록된 식단의 총 칼로리 계산
+            const todayString = getTodayString();
+            const todayMeals = savedMeals.filter(meal => meal.date === todayString);
+            
+            const totalConsumed = todayMeals.reduce((acc, meal) => acc + meal.calories, 0);
+            
+            // 섭취 칼로리 텍스트 변경
+            consumedCaloriesEl.textContent = totalConsumed.toLocaleString();
+            
+            // 남은 권장 칼로리 계산 (음수가 되지 않도록 최솟값 0 보장)
+            const remaining = targetCalories - totalConsumed;
+            remainingCaloriesEl.textContent = (remaining >= 0 ? remaining : 0).toLocaleString();
+            
+            // 남은 권장 칼로리 글씨 색상 경고 설정 (초과 시 붉은색 표시)
+            if (remaining < 0) {
+                remainingCaloriesEl.parentElement.style.color = 'var(--danger-color)';
+                remainingCaloriesEl.textContent = `초과 ` + Math.abs(remaining).toLocaleString();
+            } else {
+                remainingCaloriesEl.parentElement.style.color = 'var(--text-main)';
+            }
+
+            // 가로 Progress Bar 비율 계산 (0% ~ 100% 범위)
+            let percentage = (totalConsumed / targetCalories) * 100;
+            if (isNaN(percentage)) percentage = 0;
+            
+            progressBarGauge.style.width = `${Math.min(percentage, 100)}%`;
+            
+            // 칼로리 게이지 바의 색상을 달성율에 따라 변경하여 시각적 직관성 부여
+            if (percentage > 100) {
+                progressBarGauge.style.backgroundColor = 'var(--danger-color)'; // 초과 시 붉은색
+                progressPercentageLabel.innerHTML = `<span style="color: var(--danger-color); font-weight:700;">하루 권장량 초과! (${Math.round(percentage)}%)</span>`;
+            } else if (percentage >= 80) {
+                progressBarGauge.style.backgroundColor = 'var(--warning-color)'; // 거의 다 먹었을 때 황색
+                progressPercentageLabel.innerHTML = `<span style="color: var(--warning-color); font-weight:700;">목표에 근접했습니다! (${Math.round(percentage)}%)</span>`;
+            } else {
+                progressBarGauge.style.backgroundColor = 'var(--primary-color)'; // 일반 상태 블루
+                progressPercentageLabel.textContent = `오늘 목표의 ${Math.round(percentage)}% 달성`;
+            }
+        }
+
+        // 등록된 식단 목록을 화면에 카드 리스트 형태로 그리는 함수
+        function renderMealList() {
+            const todayString = getTodayString();
+            // 오늘 날짜에 속하는 식단 데이터만 필터링
+            const todayMeals = savedMeals.filter(meal => meal.date === todayString);
+            
+            // 식단이 비어있는 경우 비어있음 안내 표시
+            if (todayMeals.length === 0) {
+                mealListContainer.innerHTML = `
+                    <div class="empty-timeline">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="9" y1="9" x2="15" y2="9"/>
+                            <line x1="9" y1="13" x2="15" y2="13"/>
+                            <line x1="9" y1="17" x2="13" y2="17"/>
+                        </svg>
+                        <span>아직 등록된 식단이 없습니다.</span>
+                        <span style="font-size:0.75rem; color:var(--text-muted);">위의 기록 폼을 작성해 건강한 기록을 시작해보세요!</span>
+                    </div>
+                `;
+                return;
+            }
+
+            // 아침 -> 점심 -> 저녁 -> 간식 순서대로 정렬하기 위한 우선순위 매핑
+            const typePriority = { breakfast: 1, lunch: 2, dinner: 3, snack: 4 };
+            todayMeals.sort((a, b) => {
+                // 끼니 종류 순서대로 우선 정렬하고, 끼니가 같으면 등록된 시간(ID 기준) 순서대로 정렬
+                if (typePriority[a.type] !== typePriority[b.type]) {
+                    return typePriority[a.type] - typePriority[b.type];
+                }
+                return a.id - b.id;
+            });
+
+            // 카드 리스트 동적 HTML 빌드
+            mealListContainer.innerHTML = todayMeals.map(meal => {
+                // 이미지가 업로드되어 있는 경우에만 이미지 태그를 삽입하고 없는 경우 미노출
+                const imgTag = meal.photo 
+                    ? `<img src="${meal.photo}" alt="${meal.name}" class="meal-thumb">` 
+                    : `<div class="meal-thumb" style="display:flex; justify-content:center; align-items:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                       </div>`;
+
+                return `
+                    <div class="meal-card" id="meal-card-${meal.id}">
+                        <div class="meal-card-left">
+                            ${imgTag}
+                            <div class="meal-info">
+                                <div class="meal-tag-container">
+                                    <span class="meal-tag ${meal.type}">${MEAL_NAMES[meal.type]}</span>
+                                    <span class="meal-time">${meal.time}</span>
+                                </div>
+                                <div class="meal-name" title="${meal.name}">${meal.name}</div>
+                            </div>
+                        </div>
+                        <div class="meal-card-right">
+                            <div class="meal-calories">${meal.calories}<span>kcal</span></div>
+                            <button class="btn-delete-card" onclick="deleteMeal(${meal.id})" title="식단 삭제">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                    <line x1="10" y1="11" x2="10" y2="17"/>
+                                    <line x1="14" y1="11" x2="14" y2="17"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. 이벤트 핸들러 및 기능 로직
+        // ==========================================
+
+        // 끼니 선택 세그먼트 버튼 선택 토글 기능
+        let activeMealType = "breakfast"; // 기본값: 아침
+        const mealTypeButtons = document.querySelectorAll('.meal-type-btn');
+        
+        mealTypeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // 이전 액티브 제거 후 현재 버튼 액티브 활성화
+                mealTypeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeMealType = btn.getAttribute('data-type');
+            });
+        });
+
+        // --- 음식명 자동완성 검색 기능 ---
+        foodNameInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toLowerCase();
+            
+            // 입력창이 비어있으면 검색 결과창 숨김
+            if (!query) {
+                autocompletePopup.style.display = 'none';
+                return;
+            }
+
+            // DB에서 입력 키워드가 포함된 음식 검색 필터링
+            const matches = FOOD_DATABASE.filter(food => 
+                food.name.toLowerCase().includes(query)
+            );
+
+            // 검색 결과 매칭 시 팝업 노출 및 렌더링
+            if (matches.length > 0) {
+                autocompletePopup.innerHTML = matches.map(food => `
+                    <div class="autocomplete-item" onclick="selectAutocomplete('${food.name}', ${food.calories})">
+                        <span>${food.name}</span>
+                        <span class="item-cal">${food.calories} kcal</span>
+                    </div>
+                `).join('');
+                autocompletePopup.style.display = 'block';
+            } else {
+                autocompletePopup.style.display = 'none';
+            }
+        });
+
+        // 자동완성 팝업 외의 영역 클릭 시 팝업 닫기
+        document.addEventListener('click', (e) => {
+            if (e.target !== foodNameInput && e.target !== autocompletePopup) {
+                autocompletePopup.style.display = 'none';
+            }
+        });
+
+        // 자동완성 아이템 클릭 시 입력 폼에 주입
+        function selectAutocomplete(name, calories) {
+            foodNameInput.value = name;
+            foodCaloriesInput.value = calories;
+            autocompletePopup.style.display = 'none';
+        }
+
+        // --- 사진 업로드 기능 및 Canvas 압축 로직 ---
+        foodPhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // 로딩 스피너 대신 간단히 읽는 중 표시하기 위해 사용성 증대
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    // --- CANVAS를 통한 이미지 리사이징 및 압축 ---
+                    // 모바일 화면 썸네일 기준 가로 최대 300px 크기로 다운스케일링
+                    const max_width = 300;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > max_width) {
+                        height = Math.round((height * max_width) / width);
+                        width = max_width;
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // JPEG 70% 압축율로 용량 획기적 축소 (로컬 스토리지 한계 방지)
+                    currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+                    // 화면에 썸네일 미리보기 표출
+                    imgPreview.src = currentPhotoBase64;
+                    previewWrapper.style.display = 'block';
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // 첨부된 업로드 이미지 제거 기능
+        btnRemovePhoto.addEventListener('click', () => {
+            foodPhotoInput.value = ""; // 파일 인풋 리셋
+            currentPhotoBase64 = ""; // 전역 데이터 초기화
+            previewWrapper.style.display = 'none'; // 미리보기 숨김
+        });
+
+        // --- 식단 카드 등록 및 삭제 액션 ---
+        
+        // 폼 제출 이벤트 핸들러 (기록 추가)
+        mealForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = foodNameInput.value.trim();
+            const calories = parseInt(foodCaloriesInput.value.trim());
+
+            if (!name || isNaN(calories)) {
+                alert('음식 이름과 정확한 칼로리를 입력해 주세요.');
+                return;
+            }
+
+            // 등록 현재 시간 정보 구하기 (예: 12:30)
+            const now = new Date();
+            const timeString = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            // 생성할 신규 식단 객체 빌드
+            const newMeal = {
+                id: Date.now(), // 고유 ID로 타임스탬프 활용
+                date: getTodayString(), // 오늘 날짜 저장
+                type: activeMealType, // 아침/점심/저녁/간식
+                name: name,
+                calories: calories,
+                photo: currentPhotoBase64, // 압축된 base64 이미지
+                time: timeString
+            };
+
+            // 상태 배열에 추가 후 로컬 스토리지에 동기화
+            savedMeals.push(newMeal);
+            localStorage.setItem(STORAGE_MEALS_KEY, JSON.stringify(savedMeals));
+
+            // 입력 폼 필드 초기화 및 리셋
+            foodNameInput.value = "";
+            foodCaloriesInput.value = "";
+            foodPhotoInput.value = "";
+            currentPhotoBase64 = "";
+            previewWrapper.style.display = 'none';
+
+            // UI 렌더링 업데이트
+            updateDashboard();
+            renderMealList();
+        });
+
+        // 단일 식단 삭제 함수 (인라인 버튼 트리거)
+        function deleteMeal(id) {
+            if (!confirm('해당 식단 기록을 정말 삭제하시겠습니까?')) return;
+
+            // 해당 ID의 아이템을 리스트에서 필터링하여 제외
+            savedMeals = savedMeals.filter(meal => meal.id !== id);
+            localStorage.setItem(STORAGE_MEALS_KEY, JSON.stringify(savedMeals));
+
+            // 애니메이션을 부드럽게 연출하기 위해 DOM에서 먼저 fade-out 효과 적용 가능
+            const cardEl = document.getElementById(`meal-card-${id}`);
+            if (cardEl) {
+                cardEl.style.opacity = '0';
+                cardEl.style.transform = 'translateY(10px)';
+                cardEl.style.transition = 'all 0.25s';
+                setTimeout(() => {
+                    updateDashboard();
+                    renderMealList();
+                }, 250);
+            } else {
+                updateDashboard();
+                renderMealList();
+            }
+        }
+
+        // 오늘의 전체 식단 기록 초기화
+        btnClearAll.addEventListener('click', () => {
+            const todayString = getTodayString();
+            const todayMeals = savedMeals.filter(meal => meal.date === todayString);
+
+            if (todayMeals.length === 0) {
+                alert('삭제할 식단 기록이 없습니다.');
+                return;
+            }
+
+            if (!confirm('오늘의 모든 식단 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) return;
+
+            // 오늘 날짜 이외의 식단 데이터만 필터링해서 남김
+            savedMeals = savedMeals.filter(meal => meal.date !== todayString);
+            localStorage.setItem(STORAGE_MEALS_KEY, JSON.stringify(savedMeals));
+
+            updateDashboard();
+            renderMealList();
+        });
+
+        // --- 목표 칼로리 설정 모달창 기능 ---
+
+        // 모달창 팝업 열기
+        btnOpenTargetModal.addEventListener('click', () => {
+            inputTargetCalories.value = targetCalories; // 현재 상태값 인풋에 바인딩
+            targetModalOverlay.classList.add('active');
+        });
+
+        // 모달창 닫기
+        btnCloseModal.addEventListener('click', () => {
+            targetModalOverlay.classList.remove('active');
+        });
+
+        // 외부 오버레이 클릭 시 모달창 닫기
+        targetModalOverlay.addEventListener('click', (e) => {
+            if (e.target === targetModalOverlay) {
+                targetModalOverlay.classList.remove('active');
+            }
+        });
+
+        // 신규 목표 칼로리 저장하기
+        btnSaveTarget.addEventListener('click', () => {
+            const newTarget = parseInt(inputTargetCalories.value.trim());
+
+            if (isNaN(newTarget) || newTarget < 500 || newTarget > 10000) {
+                alert('목표 칼로리는 최소 500 kcal에서 최대 10,000 kcal 사이로 지정 가능합니다.');
+                return;
+            }
+
+            // 전역 변수 수정 및 로컬 스토리지 동기화
+            targetCalories = newTarget;
+            localStorage.setItem(STORAGE_TARGET_KEY, targetCalories);
+
+            // 모달 닫기 및 화면 업데이트
+            targetModalOverlay.classList.remove('active');
+            updateDashboard();
+        });
+
+        // ==========================================
+        // 7. 앱 구동 시 초기화 실행 로직
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDate();       // 헤더 날짜 렌더링
+            updateDashboard();  // 칼로리 요약 대시보드 렌더링
+            renderMealList();   // 오늘의 식단 목록 렌더링
+        });
+    </script>
+</body>
+</html>
